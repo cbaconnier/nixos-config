@@ -88,6 +88,9 @@ in
         description = "Dim ${room.name} Hue lights at dusk";
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
+        # The sunset unit sleeps for hours in a oneshot start; restarting it on
+        # switch would block nixos-rebuild until sunset.
+        restartIfChanged = false;
         path = [
           hueDusk
           pkgs.sunwait
