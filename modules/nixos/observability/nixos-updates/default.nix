@@ -104,7 +104,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${config.systemd.package}/bin/systemctl start --no-block nixos-update-check.service";
+      ExecStart = "${config.systemd.package}/bin/systemctl restart --no-block nixos-update-check.service";
     };
   };
 
@@ -112,6 +112,7 @@ in
     description = "List pending NixOS updates and CVEs";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
+    restartIfChanged = false;
     unitConfig.ConditionACPower = true;
     environment = {
       HOME = cacheDir;
