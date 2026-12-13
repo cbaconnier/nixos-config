@@ -126,6 +126,7 @@
       # Elgato Stream Deck, usable without root
       (pkgs.writeTextDir "lib/udev/rules.d/70-elgato-stream-deck.rules" ''
         SUBSYSTEM=="usb", ATTRS{idVendor}=="0fd9", TAG+="uaccess"
+        SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0fd9", TAG+="uaccess"
       '')
 
       # Logitech G560, usable without root
