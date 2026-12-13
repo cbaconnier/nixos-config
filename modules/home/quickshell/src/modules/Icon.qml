@@ -62,19 +62,7 @@ Item {
             "thermometer": 0xef67,
             "palette": 0xeb01,
             "trash": 0xeb41,
-            "headphones": 0xeabd,
-            "user": 0xeb4d,
-            "book-2": 0xefc5,
-            "brain": 0xf59f,
-            "dragon": 0x10272,
-            "ghost-2": 0xf57c,
-            "droplet": 0xea97,
-            "radio": 0xef2d,
-            "robot": 0xf00b,
-            "wand": 0xebcb,
-            "crystal-ball": 0xf57b,
-            "axe": 0xef9f,
-            "pumpkin-scary": 0xf587
+            "headphones": 0xeabd
         })
 
     Text {

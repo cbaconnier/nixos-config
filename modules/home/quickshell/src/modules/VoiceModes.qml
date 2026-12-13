@@ -5,25 +5,36 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import ".."
 
-RowLayout {
+ColumnLayout {
     id: root
 
     property Item tooltipHost: null
     property bool listening: false
+    property bool expanded: false
 
-    readonly property var voices: ["banshee", "dragon", "double-entity", "storyteller", "ghost", "walkie-talkie", "robot", "imp", "oracle", "ogre", "pumpking"]
     readonly property string sourceName: Pipewire.defaultAudioSource?.name ?? ""
-    readonly property string mode: voices.find(v => sourceName === v + "_source") ?? "default"
+    readonly property string mode: modes.find(m => sourceName === m.mode + "_source")?.mode ?? "default"
+    property string env: "normal"
+
+    readonly property var currentMode: modes.find(m => m.mode === mode)
+    readonly property var currentEnv: envs.find(e => e.env === env) ?? envs[0]
 
     spacing: 6
 
     function refresh() {
         queryProc.running = true;
+        envProc.running = true;
     }
 
     function switchTo(next: string) {
         modeProc.command = ["voice-mode", next];
         modeProc.running = true;
+    }
+
+    function switchEnv(next: string) {
+        modeProc.command = ["voice-mode", root.mode, next];
+        modeProc.running = true;
+        root.env = next;
     }
 
     function toggleListen() {
@@ -34,50 +45,61 @@ RowLayout {
 
     Component.onCompleted: refresh()
 
+    // Icons are names of ../icons/game.
     readonly property var modes: [
         {
             mode: "default",
-            icon: "user",
+            icon: "microphone",
             tip: "Default"
         },
         {
+            mode: "plain",
+            icon: "person",
+            tip: "Naturelle"
+        },
+        {
             mode: "storyteller",
-            icon: "book-2",
+            icon: "open-book",
             tip: "Storyteller"
         },
         {
             mode: "double-entity",
-            icon: "brain",
+            icon: "duality",
             tip: "Double Entity"
         },
         {
+            mode: "mind-flayer",
+            icon: "squid-head",
+            tip: "Flagelleur"
+        },
+        {
             mode: "dragon",
-            icon: "dragon",
+            icon: "dragon-head",
             tip: "Dragon"
         },
         {
             mode: "banshee",
-            icon: "droplet",
+            icon: "screaming",
             tip: "Banshee"
         },
         {
             mode: "ghost",
-            icon: "ghost-2",
+            icon: "ghost",
             tip: "Ghost"
         },
         {
             mode: "walkie-talkie",
-            icon: "radio",
+            icon: "walkie-talkie",
             tip: "Walkie-talkie"
         },
         {
             mode: "robot",
-            icon: "robot",
+            icon: "vintage-robot",
             tip: "Robot"
         },
         {
             mode: "imp",
-            icon: "wand",
+            icon: "imp-laugh",
             tip: "Imp"
         },
         {
@@ -87,20 +109,58 @@ RowLayout {
         },
         {
             mode: "ogre",
-            icon: "axe",
+            icon: "ogre",
             tip: "Ogre"
         },
         {
             mode: "pumpking",
-            icon: "pumpkin-scary",
+            icon: "pumpkin-lantern",
             tip: "Pumpking"
+        }
+    ]
+
+    readonly property var envs: [
+        {
+            env: "normal",
+            icon: "cancel",
+            tip: "Normal"
+        },
+        {
+            env: "cave",
+            icon: "cave-entrance",
+            tip: "Caverne"
+        },
+        {
+            env: "well",
+            icon: "well",
+            tip: "Puits"
+        },
+        {
+            env: "church",
+            icon: "church",
+            tip: "Église"
+        },
+        {
+            env: "pit",
+            icon: "hole-ladder",
+            tip: "Fosse"
+        },
+        {
+            env: "door",
+            icon: "wooden-door",
+            tip: "Derrière une porte"
+        },
+        {
+            env: "far",
+            icon: "mountains",
+            tip: "Au loin"
         }
     ]
 
     component ModeButton: BarButton {
         required property var modelData
 
-        icon: modelData.icon
+        gameIcon: modelData.icon
         tooltip: modelData.tip
         tooltipHost: root.tooltipHost
         checked: root.mode === modelData.mode
@@ -108,26 +168,69 @@ RowLayout {
         onClicked: root.switchTo(modelData.mode)
     }
 
-    BarButton {
-        icon: "headphones"
-        tooltip: root.listening ? "Ne plus s'écouter" : "S'écouter"
-        tooltipHost: root.tooltipHost
-        checked: root.listening
-        onClicked: root.toggleListen()
-    }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
 
-    Separator {
-        Layout.preferredHeight: 50
+        BarButton {
+            icon: "headphones"
+            tooltip: root.listening ? "Ne plus s'écouter" : "S'écouter"
+            tooltipHost: root.tooltipHost
+            checked: root.listening
+            onClicked: root.toggleListen()
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 30
+            radius: Theme.radius
+            color: summaryArea.containsMouse ? Theme.alpha(Theme.fg, 0.12) : "transparent"
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 8
+
+                GameIcon {
+                    icon: root.currentMode.icon
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: root.env === "normal" ? root.currentMode.tip : root.currentMode.tip + " · " + root.currentEnv.tip
+                    color: Theme.fg
+                    elide: Text.ElideRight
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize
+                }
+
+                Icon {
+                    icon: root.expanded ? "chevron-up" : "chevron-down"
+                    opacity: 0.6
+                }
+            }
+
+            MouseArea {
+                id: summaryArea
+
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: root.expanded = !root.expanded
+            }
+        }
     }
 
     ColumnLayout {
+        Layout.alignment: Qt.AlignHCenter
+        visible: root.expanded
         spacing: 6
 
         RowLayout {
             spacing: 6
 
             Repeater {
-                model: root.modes.slice(0, 6)
+                model: root.modes.slice(0, 7)
 
                 ModeButton {}
             }
@@ -137,9 +240,34 @@ RowLayout {
             spacing: 6
 
             Repeater {
-                model: root.modes.slice(6)
+                model: root.modes.slice(7)
 
                 ModeButton {}
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: Theme.border
+        }
+
+        RowLayout {
+            spacing: 6
+
+            Repeater {
+                model: root.envs
+
+                BarButton {
+                    required property var modelData
+
+                    gameIcon: modelData.icon
+                    tooltip: modelData.tip
+                    tooltipHost: root.tooltipHost
+                    checked: root.env === modelData.env
+                    enabled: !modeProc.running
+                    onClicked: root.switchEnv(modelData.env)
+                }
             }
         }
     }
@@ -153,6 +281,16 @@ RowLayout {
 
         onRunningChanged: if (!running)
             root.refresh()
+    }
+
+    Process {
+        id: envProc
+
+        command: ["sh", "-c", "cat \"$XDG_RUNTIME_DIR/voice-env\" 2>/dev/null || echo normal"]
+
+        stdout: StdioCollector {
+            onStreamFinished: root.env = text.trim()
+        }
     }
 
     Process {

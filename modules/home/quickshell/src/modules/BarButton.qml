@@ -7,6 +7,8 @@ Rectangle {
     id: button
 
     property string icon
+    // Name of an icon of ../icons/game, shown instead of `icon`.
+    property string gameIcon
     property real iconOpacity: 1
     property string tooltip
     property Item tooltipHost: null
@@ -41,9 +43,21 @@ Rectangle {
         x: Math.round((button.width - width) / 2)
         y: Math.round((button.height - height) / 2)
         icon: button.icon
+        visible: !button.gameIcon
         opacity: button.iconOpacity
         color: button.checked || button.embedded ? Theme.selectedFg : Theme.fg
         size: 16
+    }
+
+    Loader {
+        anchors.centerIn: parent
+        active: button.gameIcon !== ""
+
+        sourceComponent: GameIcon {
+            icon: button.gameIcon
+            opacity: button.iconOpacity
+            color: button.checked || button.embedded ? Theme.selectedFg : Theme.fg
+        }
     }
 
     MouseArea {

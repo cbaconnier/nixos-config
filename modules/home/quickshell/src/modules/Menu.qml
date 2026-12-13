@@ -395,7 +395,8 @@ Item {
                     VoiceModes {
                         id: voiceModes
 
-                        anchors.centerIn: parent
+                        anchors.fill: parent
+                        anchors.margins: 8
                         tooltipHost: root.tooltipHost
                     }
                 }
