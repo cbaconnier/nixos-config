@@ -14,6 +14,14 @@
 #   voice-mode oracle          oracle virtual mic + empty EasyEffects preset
 #   voice-mode ogre            ogre virtual mic + empty EasyEffects preset
 #   voice-mode pumpking        pumpking virtual mic + empty EasyEffects preset
+#   voice-mode mind-flayer     mind-flayer virtual mic + empty EasyEffects preset
+#   voice-mode plain           plain virtual mic (natural voice) + empty EasyEffects preset
+#
+#   voice-mode ogre cave       same, heard in an environment: normal, cave, well, church,
+#                              pit, door or far
+#
+# The environment is remembered: without one, a voice starts in the last one chosen.
+# `default` is never in an environment; `plain` is the natural voice that can be.
 #
 # EasyEffects stays between the source and everything else; a mode only changes the
 # system default source and the EasyEffects input preset. Virtual voices are the systemd
@@ -54,21 +62,27 @@ pkgs.writeShellScriptBin "voice-mode" ''
   }
 
   # Virtual voice services, see modules/nixos/virtual-voices.
-  voices="banshee dragon double-entity storyteller ghost walkie-talkie robot imp oracle ogre pumpking"
+  voices="banshee dragon double-entity storyteller ghost walkie-talkie robot imp oracle ogre pumpking plain mind-flayer"
 
   # Stop every virtual voice service except $1.
   stop_voices_except() {
     for v in $voices; do [ "$v" = "$1" ] || systemctl --user stop "$v"; done
   }
 
+  # Environments, see modules/nixos/virtual-voices/environments.nix.
+  envs="normal cave well church pit door far"
+  envstate="$XDG_RUNTIME_DIR/voice-env"
+  oldenv=$(cat "$envstate" 2>/dev/null || echo normal)
+
   mode="''${1:-}"
-  case " default $voices " in
-    *" $mode "*) ;;
-    *)
-      echo "usage: voice-mode {default|''${voices// /|}}" >&2
-      exit 1
-      ;;
-  esac
+  env="''${2:-$oldenv}"
+  usage() {
+    echo "usage: voice-mode {default|''${voices// /|}} [''${envs// /|}]" >&2
+    exit 1
+  }
+  case " default $voices " in *" $mode "*) ;; *) usage ;; esac
+  case " $envs " in *" $env "*) ;; *) usage ;; esac
+  echo "$env" > "$envstate"
 
   # Also records the hardware mic, which the voice services read at startup.
   mic=$(hardware_mic)
@@ -80,7 +94,12 @@ pkgs.writeShellScriptBin "voice-mode" ''
       ;;
     *)
       stop_voices_except "$mode"
-      systemctl --user start "$mode"
+      # A running voice only picks up a new environment when restarted.
+      if [ "$env" = "$oldenv" ]; then
+        systemctl --user start "$mode"
+      else
+        systemctl --user restart "$mode"
+      fi
       use "''${mode}_source" blank_input
       ;;
   esac

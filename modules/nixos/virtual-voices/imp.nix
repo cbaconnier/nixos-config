@@ -7,9 +7,9 @@
   ...
 }:
 
-# Imp: a high, nervous, mischievous voice.
-#   high-pass -> gate -> pitch +6 semitones, formants raised -> tremolo (9 Hz) -> bright EQ
-#   mixed with a light chorus and a short slapback.
+# Imp: a small, sly, nasal creature.
+#   high-pass -> gate -> compressor -> pitch +4 semitones, formants raised -> nasal EQ
+#   mixed with a thin rasp on the upper mids.
 {
   description = "Imp";
 
@@ -26,9 +26,18 @@
       shpm = 2.0; # the gate only listens above 200 Hz, so low rumble cannot open it
       shpf = 200.0;
     })
+    (lv2 "comp" "${lsp}compressor_mono" {
+      cm = 0.0;
+      al = 0.0631; # threshold -24 dB
+      cr = 4.0;
+      at = 5.0;
+      rt = 100.0;
+      kn = 0.5;
+      mk = 2.51; # makeup +8 dB
+    })
     # Positive formant warp raises the formants: a smaller creature.
     (ladspa "pitch" "autotalent" "autotalent" {
-      "Pitch shift (scale notes)" = 6.0;
+      "Pitch shift (scale notes)" = 4.0;
       "Correction strength" = 0.0;
       "Pull to fixed pitch" = 0.0;
       "Formant correction" = 1.0;
@@ -40,44 +49,33 @@
       Gb = 0.0;
       Ab = 0.0;
     })
-    # Depth 0.35 is a partial amplitude modulation: the voice quivers but is never cut.
-    (ladspa "quiver" "ringmod_1188" "ringmod_1i1o1l" {
-      "Modulation depth (0=none, 1=AM, 2=RM)" = 0.35;
-      "Frequency (Hz)" = 9.0;
-      "Sine level" = 1.0;
-      "Triangle level" = 0.0;
-      "Sawtooth level" = 0.0;
-      "Square level" = 0.0;
+    (builtin "nasal" "bq_peaking" {
+      Freq = 2000.0;
+      Q = 1.2;
+      Gain = 5.0;
     })
     (builtin "eq" "bq_highshelf" {
-      Freq = 4000.0;
+      Freq = 5000.0;
       Q = 0.7;
-      Gain = 3.0;
+      Gain = 2.0;
     })
-    (ladspa "chorus" "multivoice_chorus_1201" "multivoiceChorus" {
-      "Number of voices" = 3.0;
-      "Delay base (ms)" = 18.0;
-      "Voice separation (ms)" = 2.0;
-      "Detune (%)" = 2.0;
-      "LFO frequency (Hz)" = 2.5;
-      "Output attenuation (dB)" = -4.0;
+    (builtin "rasp_hp" "bq_highpass" {
+      Freq = 900.0;
+      Q = 0.707;
     })
-    (lv2 "echo" "urn:zamaudio:ZamDelay" {
-      time = 70.0;
-      feedb = 0.2;
-      lpf = 5000.0;
-      drywet = 1.0;
-      gain = -10.0;
+    (ladspa "rasp" "foverdrive_1196" "foverdrive" { "Drive level" = 2.5; })
+    (builtin "rasp_lp" "bq_lowpass" {
+      Freq = 3500.0;
+      Q = 0.707;
     })
-    # Linear gains: voice 1.0, chorus 0.5, echo 0.3.
+    # Linear gains: voice 1.0, rasp 0.25.
     (builtin "mix" "mixer" {
       "Gain 1" = 1.0;
-      "Gain 2" = 0.5;
-      "Gain 3" = 0.3;
+      "Gain 2" = 0.25;
     })
     # boost and alr are off: the limiter only limits, it does not raise quiet sounds
     (lv2 "limiter" "${lsp}limiter_mono" {
-      g_in = 0.7;
+      g_in = 1.3;
       boost = 0.0;
       alr = 0.0;
       th = 0.708;
@@ -86,14 +84,15 @@
 
   links = [
     (link "hp_in:Out" "gate:in")
-    (link "gate:out" "pitch:Input")
-    (link "pitch:Output" "quiver:Input")
-    (link "quiver:Output" "eq:In")
-    (link "eq:Out" "chorus:Input")
-    (link "eq:Out" "echo:lv2_audio_in_1")
+    (link "gate:out" "comp:in")
+    (link "comp:out" "pitch:Input")
+    (link "pitch:Output" "nasal:In")
+    (link "nasal:Out" "eq:In")
     (link "eq:Out" "mix:In 1")
-    (link "chorus:Output" "mix:In 2")
-    (link "echo:lv2_audio_out_1" "mix:In 3")
+    (link "eq:Out" "rasp_hp:In")
+    (link "rasp_hp:Out" "rasp:Input")
+    (link "rasp:Output" "rasp_lp:In")
+    (link "rasp_lp:Out" "mix:In 2")
     (link "mix:Out" "limiter:in")
   ];
 

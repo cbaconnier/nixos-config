@@ -7,8 +7,11 @@
 #   raw mic -> filter-chain -> <voice>_source -> EasyEffects (empty preset) -> speakers / apps
 #
 # The mic is taken raw, not through EasyEffects: its gate would cut whispers and breaths.
+#
+# `voice-mode <voice> <environment>` also places the voice in one of ./environments.nix.
 let
   v = import ./lib.nix { inherit pkgs; };
+  environments = import ./environments.nix v;
   voices = {
     banshee = import ./banshee.nix v;
     dragon = import ./dragon.nix v;
@@ -18,11 +21,13 @@ let
     walkie-talkie = import ./walkie-talkie.nix v;
     robot = import ./robot.nix v;
     imp = import ./imp.nix v;
+    mind-flayer = import ./mind-flayer.nix v;
     oracle = import ./oracle.nix v;
     ogre = import ./ogre.nix v;
+    plain = import ./plain.nix v;
     pumpking = import ./pumpking.nix v;
   };
 in
 {
-  systemd.user.services = lib.mapAttrs v.service voices;
+  systemd.user.services = lib.mapAttrs (v.service environments) voices;
 }

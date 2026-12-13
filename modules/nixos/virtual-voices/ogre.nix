@@ -7,10 +7,11 @@
   ...
 }:
 
-# Ogre: a coarse, muddy, brutish voice, dull on top, in a cave.
-#   high-pass -> gate -> compressor -> pitch -6 semitones, formants lowered -> EQ
-#   the voice is also overdriven and mixed back in for a guttural rasp, then a short reverb.
-# No growl and no sub (those are the dragon).
+# Ogre: a thick, hollow-chested, raspy brute speaking up close.
+#   high-pass -> gate -> compressor -> pitch -4 semitones, formants lowered -> EQ
+#   the mids are also overdriven and mixed back in for a guttural rasp.
+# The size comes from the formants and the chest, not from depth: no deep pitch, no
+# growl and no sub (those are the dragon).
 {
   description = "Ogre";
 
@@ -30,15 +31,15 @@
     (lv2 "comp" "${lsp}compressor_mono" {
       cm = 0.0;
       al = 0.0631; # threshold -24 dB
-      cr = 6.0;
+      cr = 3.5;
       at = 10.0;
       rt = 150.0;
       kn = 0.5;
-      mk = 2.51; # makeup +8 dB
+      mk = 2.0; # makeup +6 dB
     })
     # Negative formant warp lowers the formants: a big, thick mouth.
     (ladspa "pitch" "autotalent" "autotalent" {
-      "Pitch shift (scale notes)" = -6.0;
+      "Pitch shift (scale notes)" = -4.0;
       "Correction strength" = 0.0;
       "Pull to fixed pitch" = 0.0;
       "Formant correction" = 1.0;
@@ -51,44 +52,50 @@
       Ab = 0.0;
     })
     (builtin "eq1" "bq_highpass" {
-      Freq = 90.0;
+      Freq = 110.0;
       Q = 0.7;
     })
     (builtin "eq2" "bq_lowshelf" {
-      Freq = 140.0;
+      Freq = 180.0;
       Q = 0.7;
+      Gain = 4.0;
+    })
+    # Chest: a narrow resonance that booms.
+    (builtin "chest" "bq_peaking" {
+      Freq = 220.0;
+      Q = 1.4;
       Gain = 5.0;
     })
-    # Mud: a boost in the low mids, where a thick voice lives.
-    (builtin "eq3" "bq_peaking" {
-      Freq = 400.0;
-      Q = 0.9;
+    # Pulls the vowels towards a hollow "o".
+    (builtin "hollow" "bq_peaking" {
+      Freq = 450.0;
+      Q = 1.0;
       Gain = 3.0;
     })
+    # A little nasal honk.
+    (builtin "eq3" "bq_peaking" {
+      Freq = 900.0;
+      Q = 1.0;
+      Gain = 2.0;
+    })
     (builtin "eq4" "bq_lowpass" {
-      Freq = 4000.0;
+      Freq = 5500.0;
+      Q = 0.707;
+    })
+    # Only the mids are overdriven; lows would turn the rasp into a fuzzy rumble.
+    (builtin "rasp_hp" "bq_highpass" {
+      Freq = 500.0;
       Q = 0.707;
     })
     (ladspa "rasp" "foverdrive_1196" "foverdrive" { "Drive level" = 2.5; })
     (builtin "rasp_lp" "bq_lowpass" {
-      Freq = 2500.0;
+      Freq = 2200.0;
       Q = 0.707;
     })
-    # Wet only; the dry signal is mixed back in by `mix`.
-    (ladspa "verb" "gverb_1216" "gverb" {
-      "Roomsize (m)" = 15.0;
-      "Reverb time (s)" = 0.8;
-      Damping = 0.7;
-      "Input bandwidth" = 0.75;
-      "Dry signal level (dB)" = -70.0;
-      "Early reflection level (dB)" = -18.0;
-      "Tail level (dB)" = -13.0;
-    })
-    # Linear gains: voice 1.0, rasp 0.35, reverb 0.2.
+    # Linear gains: voice 1.0, rasp 0.3.
     (builtin "mix" "mixer" {
       "Gain 1" = 1.0;
-      "Gain 2" = 0.35;
-      "Gain 3" = 0.2;
+      "Gain 2" = 0.3;
     })
     # boost and alr are off: the limiter only limits, it does not raise quiet sounds
     (lv2 "limiter" "${lsp}limiter_mono" {
@@ -105,14 +112,15 @@
     (link "comp:out" "pitch:Input")
     (link "pitch:Output" "eq1:In")
     (link "eq1:Out" "eq2:In")
-    (link "eq2:Out" "eq3:In")
+    (link "eq2:Out" "chest:In")
+    (link "chest:Out" "hollow:In")
+    (link "hollow:Out" "eq3:In")
     (link "eq3:Out" "eq4:In")
-    (link "eq4:Out" "rasp:Input")
+    (link "eq4:Out" "rasp_hp:In")
+    (link "rasp_hp:Out" "rasp:Input")
     (link "rasp:Output" "rasp_lp:In")
-    (link "eq4:Out" "verb:Input")
     (link "eq4:Out" "mix:In 1")
     (link "rasp_lp:Out" "mix:In 2")
-    (link "verb:Left output" "mix:In 3")
     (link "mix:Out" "limiter:in")
   ];
 

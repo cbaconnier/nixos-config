@@ -50,16 +50,33 @@ rec {
   };
   link = output: input: { inherit output input; };
 
+  # `voice` followed by the environment `env` (see environments.nix), null for none.
+  withEnv =
+    voice: env:
+    if env == null then
+      voice
+    else
+      voice
+      // {
+        nodes = voice.nodes ++ env.nodes;
+        links =
+          voice.links
+          ++ [ (link (builtins.head voice.outputs) (builtins.head env.inputs)) ]
+          ++ env.links;
+        inherit (env) outputs;
+      };
+
   # systemd user service of the voice `name`. `voice` has a `description` and a filter
-  # graph (`nodes`, `links`, `inputs`, `outputs`). The mic is not part of the config:
-  # voice-mode writes the hardware mic name to $XDG_RUNTIME_DIR/voice-mic.
+  # graph (`nodes`, `links`, `inputs`, `outputs`). The mic and the environment are not
+  # part of the service: voice-mode writes the hardware mic name to
+  # $XDG_RUNTIME_DIR/voice-mic and the environment name to $XDG_RUNTIME_DIR/voice-env.
   service =
-    name: voice:
+    envs: name: voice:
     let
       # `micgain` is a fixed gain in front of every voice. The Rode NT USB at 25% volume is
       # about 14 dB quieter than the ATR2100x, so it gets a config with a gain of 5; the
-      # wrapper below picks the config from the mic voice-mode recorded.
-      args = micgain: {
+      # wrapper below picks the config from the mic and environment voice-mode recorded.
+      args = micgain: voice: {
         "node.description" = voice.description;
         "filter.graph" = {
           # fixed gain in front of the voice, see `micgain` above
@@ -89,7 +106,7 @@ rec {
       };
 
       config =
-        micgain:
+        micgain: env:
         pkgs.writeText "${name}.conf" (
           builtins.toJSON {
             "context.modules" = [
@@ -98,18 +115,35 @@ rec {
               { name = "libpipewire-module-adapter"; }
               {
                 name = "libpipewire-module-filter-chain";
-                args = args micgain;
+                args = args micgain (withEnv voice env);
               }
             ];
           }
         );
 
+      # <environment>-<mic>.conf for every environment and mic gain.
+      configs = pkgs.linkFarm "${name}-configs" (
+        pkgs.lib.concatLists (
+          pkgs.lib.mapAttrsToList (envName: env: [
+            {
+              name = "${envName}-rode.conf";
+              path = config 5.0 env;
+            }
+            {
+              name = "${envName}-default.conf";
+              path = config 1.0 env;
+            }
+          ]) envs
+        )
+      );
+
       run = pkgs.writeShellScript "${name}-run" ''
         case "$(cat "$XDG_RUNTIME_DIR/voice-mic")" in
-          alsa_input.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-*) conf=${config 5.0} ;;
-          *) conf=${config 1.0} ;;
+          alsa_input.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-*) mic=rode ;;
+          *) mic=default ;;
         esac
-        exec ${pkgs.pipewire}/bin/pipewire -c "$conf"
+        env=$(cat "$XDG_RUNTIME_DIR/voice-env" 2>/dev/null || echo normal)
+        exec ${pkgs.pipewire}/bin/pipewire -c "${configs}/$env-$mic.conf"
       '';
 
       # Wait for the capture port, then link the hardware mic to it.

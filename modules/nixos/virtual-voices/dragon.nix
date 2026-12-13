@@ -7,8 +7,8 @@
   ...
 }:
 
-# Deep dragon: the voice lowered by 7 semitones, with a growl and a large reverb.
-#   high-pass -> gate -> compressor -> pitch -7 semitones -> growl -> EQ -> reverb -> limiter
+# Deep dragon: the voice lowered by 7 semitones, with a growl and a sub-octave.
+#   high-pass -> gate -> compressor -> pitch -7 semitones -> growl -> EQ -> limiter
 # growl: the voice multiplied by a ~30 Hz oscillator (rolled R, engine rumble), blended in.
 {
   description = "Dragon";
@@ -85,16 +85,6 @@
       Q = 0.7;
       Gain = -6.0;
     })
-    # Wet only; the dry signal is mixed back in by `mix`.
-    (ladspa "verb" "gverb_1216" "gverb" {
-      "Roomsize (m)" = 45.0;
-      "Reverb time (s)" = 2.2;
-      Damping = 0.6;
-      "Input bandwidth" = 0.75;
-      "Dry signal level (dB)" = -70.0;
-      "Early reflection level (dB)" = -20.0;
-      "Tail level (dB)" = -12.0;
-    })
     # Sub-octave following the voice, tapped before the EQ high-pass (dragon weight).
     (lv2 "weight" "http://drobilla.net/plugins/mda/SubSynth" {
       type = 0.0;
@@ -105,8 +95,7 @@
     })
     (builtin "mix" "mixer" {
       "Gain 1" = 1.0;
-      "Gain 2" = 0.3; # reverb amount -10 dB
-      "Gain 3" = 0.4; # sub
+      "Gain 2" = 0.4; # sub
     })
     # Fixed gain (-8 dB) in front of the limiter; boost/alr are off so quiet sounds are not raised.
     (lv2 "limiter" "${lsp}limiter_mono" {
@@ -130,12 +119,10 @@
     (link "eq2:Out" "eq3:In")
     (link "eq3:Out" "eq5:In")
     (link "eq5:Out" "eq6:In")
-    (link "eq6:Out" "verb:Input")
     (link "eq6:Out" "mix:In 1")
-    (link "verb:Left output" "mix:In 2")
     (link "blend:Out" "weight:left_in")
     (link "blend:Out" "weight:right_in")
-    (link "weight:left_out" "mix:In 3")
+    (link "weight:left_out" "mix:In 2")
     (link "mix:Out" "limiter:in")
   ];
 

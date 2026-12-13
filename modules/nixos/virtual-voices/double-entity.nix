@@ -8,7 +8,7 @@
 }:
 
 # Two entities speaking at once: two lowered copies of the voice, layered.
-#   high-pass -> gate -> compressor -> two lowered voices in parallel -> EQ -> reverb -> limiter
+#   high-pass -> gate -> compressor -> two lowered voices in parallel -> EQ -> limiter
 # The voices sit 4 and 7.3 semitones below yours.
 let
   # Time-domain pitch shift. With all 12 notes allowed one scale note is one semitone; the
@@ -83,20 +83,6 @@ in
       Q = 0.7;
       Gain = -3.0;
     })
-    # Wet only; the dry signal is mixed back in by `mix`.
-    (ladspa "verb" "gverb_1216" "gverb" {
-      "Roomsize (m)" = 55.0;
-      "Reverb time (s)" = 2.8;
-      Damping = 0.6;
-      "Input bandwidth" = 0.75;
-      "Dry signal level (dB)" = -70.0;
-      "Early reflection level (dB)" = -20.0;
-      "Tail level (dB)" = -10.0;
-    })
-    (builtin "mix" "mixer" {
-      "Gain 1" = 1.0;
-      "Gain 2" = 0.25; # reverb amount -12 dB
-    })
     # Fixed gain (-8 dB) in front of the limiter; boost/alr are off so quiet sounds are not raised.
     (lv2 "limiter" "${lsp}limiter_mono" {
       g_in = 0.4;
@@ -118,10 +104,7 @@ in
     (link "eq2:Out" "eq3:In")
     (link "eq3:Out" "eq4:In")
     (link "eq4:Out" "eq5:In")
-    (link "eq5:Out" "verb:Input")
-    (link "eq5:Out" "mix:In 1")
-    (link "verb:Left output" "mix:In 2")
-    (link "mix:Out" "limiter:in")
+    (link "eq5:Out" "limiter:in")
   ];
 
   inputs = [ "hp_in:In" ];
