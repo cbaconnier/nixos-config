@@ -14,7 +14,7 @@
     vulkan-headers
     vulkan-loader
     vulkan-validation-layers
-    nvtopPackages.nvidia
+    nvtop
   ];
 
   hardware.graphics = {
