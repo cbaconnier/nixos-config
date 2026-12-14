@@ -49,7 +49,6 @@
       firefox-custom
       ungoogled-chromium
       discord
-      teamspeak6-client
       kchat
       signal-desktop
       file-roller # Archive manager
