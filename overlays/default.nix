@@ -26,8 +26,26 @@
       };
     });
 
-    # TODO(2026-11-21) Remove once nixpkgs is updated
-    filen-desktop = prev.filen-desktop.override { electron = final.electron_43; };
+    # TODO(2026-12-14) Remove once https://github.com/NixOS/nixpkgs/pull/599058 is merged
+    filen-desktop =
+      (prev.filen-desktop.override { electron = final.electron_43; }).overrideAttrs
+        (old: rec {
+          version = "3.0.55";
+          src = final.fetchFromGitHub {
+            owner = "FilenCloudDienste";
+            repo = "filen-desktop";
+            rev = "v${version}";
+            hash = "sha256-c6MUwGcE7ZZZUsGoHOc90F3iav8xHoMwF5JGhMvZHKo=";
+          };
+          npmDeps = final.fetchNpmDeps {
+            inherit src;
+            name = "filen-desktop-${version}-npm-deps";
+            hash = "sha256-/4cBOcySnCFadJxNOgB4DOBDAh43+lvcmOIecj3z7YQ=";
+          };
+          postPatch =
+            builtins.replaceStrings [ ''"electron": "^43.0.0"'' ] [ ''"electron": "^43.8.12"'' ]
+              old.postPatch;
+        });
 
     # TODO(2026-09-02) Remove once https://github.com/NixOS/nixpkgs/pull/547296 is merged
     # (needed by pkgs/amethyst-mod-manager)
