@@ -13,12 +13,12 @@
     # });
 
     freetube = prev.freetube.overrideAttrs (old: rec {
-      version = "0.26.0";
+      version = "0.26.1";
       src = final.fetchFromGitHub {
         owner = "FreeTubeApp";
         repo = "FreeTube";
         tag = "v${version}-beta";
-        hash = "sha256-RaDpx24z3x+PfPBbPMs8ob37e+FqE6JSvDGbT827S8Q=";
+        hash = "sha256-usQGw3BSiAhzUpFgew+bo50K2s4bSCJk0CvwLXnae20=";
       };
       pnpmDeps = old.pnpmDeps.override {
         inherit version src;
