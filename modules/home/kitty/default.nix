@@ -10,7 +10,10 @@ let
       rev = "e115f369bcc928fa56a4f9fe935c16a2b140e43e";
       hash = "sha256-ia7plvP9872FPvbilQ6MNiFbAbIxpnzUr7bWyPuxvmI=";
     };
-    patches = [ ./kitty_grab-pr44.patch ];
+    patches = [
+      ./kitty_grab-pr44.patch
+      ./kitty_grab-trim.patch
+    ];
   };
 in
 {

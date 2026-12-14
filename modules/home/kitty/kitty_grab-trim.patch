@@ -1,0 +1,40 @@
+diff --git a/_grab_ui.py b/_grab_ui.py
+index ebf398e..e07aad3 100644
+--- a/_grab_ui.py
++++ b/_grab_ui.py
+@@ -933,13 +933,13 @@ class GrabHandler(Handler):
+         self._pending_yank = True
+ 
+     def yank_line(self) -> None:
+-        self.result = {'copy': unstyled(self.lines[self.point.line - 1])}
++        self.result = {'copy': unstyled(self.lines[self.point.line - 1]).strip()}
+         self.quit_loop(0)
+ 
+     def yank_to_end(self) -> None:
+         line = unstyled(self.lines[self.point.line - 1])
+         col = truncate_point_for_length(line, self.point.x)
+-        self.result = {'copy': line[col:]}
++        self.result = {'copy': line[col:].rstrip()}
+         self.quit_loop(0)
+ 
+     def _move_to(self, new_point: Position, mark_type: Type[Region]) -> None:
+@@ -969,14 +969,17 @@ class GrabHandler(Handler):
+ 
+     def confirm(self, *args: Any) -> None:
+         start, end = self._start_end()
+-        self.result = {'copy': '\n'.join(
++        slices = [
+             line_slice
+             for line in range(start.line, end.line + 1)
+             for plain in [unstyled(self.lines[line - 1])]
+             for start_x, end_x in [self.mark_type.selection_in_line(
+                 line, start, end, len(plain))]
+             if start_x is not None and end_x is not None
+-            for line_slice, _half in [string_slice(plain, start_x, end_x)])}
++            for line_slice, _half in [string_slice(plain, start_x, end_x)]]
++        if len(slices) == 1:
++            slices = [slices[0].strip()]
++        self.result = {'copy': '\n'.join(slices)}
+         self.quit_loop(0)
+ 
+ 
