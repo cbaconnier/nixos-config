@@ -57,6 +57,7 @@ in
       prettier
       stylua
       php85Packages.php-cs-fixer
+      phpstan
       nixfmt
       # pint -- this one use ./vendor/bin/pint
 
