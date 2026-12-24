@@ -8,10 +8,12 @@
 #
 # The mic is taken raw, not through EasyEffects: its gate would cut whispers and breaths.
 #
-# `voice-mode <voice> <environment>` also places the voice in one of ./environments.nix.
+# `voice-mode <voice> <environment> <group>` also places the voice in one of
+# ./environments.nix and has it spoken by one of ./groups.nix.
 let
   v = import ./lib.nix { inherit pkgs; };
   environments = import ./environments.nix v;
+  groups = import ./groups.nix v;
   voices = {
     banshee = import ./banshee.nix v;
     dragon = import ./dragon.nix v;
@@ -29,5 +31,5 @@ let
   };
 in
 {
-  systemd.user.services = lib.mapAttrs (v.service environments) voices;
+  systemd.user.services = lib.mapAttrs (v.service groups environments) voices;
 }

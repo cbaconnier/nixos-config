@@ -4,15 +4,20 @@
 # exposed as a virtual mic (<name>_source), running in its own pipewire process so a
 # crashing plugin cannot take the audio server down, and restarted by systemd.
 rec {
-  # autotalent, patched to load and run inside PipeWire:
-  # - linked against libmvec, which the stock build leaves unresolved
-  # - a non-finite detected pitch is clamped to 0 instead of indexing iNotes[] out of bounds
+  # autotalent, patched to run inside PipeWire: its pitch detector sometimes yields a
+  # non-finite pitch, which then indexes iNotes[] out of bounds and crashes or hangs the voice.
+  # Such a pitch is ignored. -ffast-math must go: it lets the compiler drop that check (and
+  # needs libmvec, which the stock build does not link).
   autotalent = pkgs.autotalent.overrideAttrs (o: {
-    env.NIX_LDFLAGS = "-lmvec";
     postPatch = (o.postPatch or "") + ''
-      substituteInPlace autotalent.c --replace-fail \
-        "outpitch = (1-fPull)*outpitch + fPull*fFixed;" \
-        "outpitch = (1-fPull)*outpitch + fPull*fFixed; if (!(outpitch > -1000.0f && outpitch < 1000.0f)) outpitch = 0;"
+      substituteInPlace Makefile --replace-fail " -ffast-math" ""
+      substituteInPlace autotalent.c \
+        --replace-fail \
+          "if (conf>=psAutotalent->vthresh) {" \
+          "if (conf>=psAutotalent->vthresh && tf > -1000.0f && tf < 1000.0f) {" \
+        --replace-fail \
+          "outpitch = (1-fPull)*outpitch + fPull*fFixed;" \
+          "outpitch = (1-fPull)*outpitch + fPull*fFixed; if (!(outpitch > -1000.0f && outpitch < 1000.0f)) outpitch = 0;"
     '';
   });
 
@@ -50,28 +55,29 @@ rec {
   };
   link = output: input: { inherit output input; };
 
-  # `voice` followed by the environment `env` (see environments.nix), null for none.
-  withEnv =
-    voice: env:
-    if env == null then
+  # `voice` followed by `layer`, a group (groups.nix) or an environment (environments.nix);
+  # null adds nothing.
+  chain =
+    voice: layer:
+    if layer == null then
       voice
     else
       voice
       // {
-        nodes = voice.nodes ++ env.nodes;
+        nodes = voice.nodes ++ layer.nodes;
         links =
           voice.links
-          ++ [ (link (builtins.head voice.outputs) (builtins.head env.inputs)) ]
-          ++ env.links;
-        inherit (env) outputs;
+          ++ [ (link (builtins.head voice.outputs) (builtins.head layer.inputs)) ]
+          ++ layer.links;
+        inherit (layer) outputs;
       };
 
   # systemd user service of the voice `name`. `voice` has a `description` and a filter
-  # graph (`nodes`, `links`, `inputs`, `outputs`). The mic and the environment are not
+  # graph (`nodes`, `links`, `inputs`, `outputs`). The mic, group and environment are not
   # part of the service: voice-mode writes the hardware mic name to
-  # $XDG_RUNTIME_DIR/voice-mic and the environment name to $XDG_RUNTIME_DIR/voice-env.
+  # $XDG_RUNTIME_DIR/voice-mic, the group to voice-group and the environment to voice-env.
   service =
-    envs: name: voice:
+    groups: envs: name: voice:
     let
       # `micgain` is a fixed gain in front of every voice. The Rode NT USB at 25% volume is
       # about 14 dB quieter than the ATR2100x, so it gets a config with a gain of 5; the
@@ -106,7 +112,7 @@ rec {
       };
 
       config =
-        micgain: env:
+        micgain: group: env:
         pkgs.writeText "${name}.conf" (
           builtins.toJSON {
             "context.modules" = [
@@ -115,25 +121,30 @@ rec {
               { name = "libpipewire-module-adapter"; }
               {
                 name = "libpipewire-module-filter-chain";
-                args = args micgain (withEnv voice env);
+                args = args micgain (chain (chain voice group) env);
               }
             ];
           }
         );
 
-      # <environment>-<mic>.conf for every environment and mic gain.
+      # <group>-<environment>-<mic>.conf for every group, environment and mic gain.
       configs = pkgs.linkFarm "${name}-configs" (
         pkgs.lib.concatLists (
-          pkgs.lib.mapAttrsToList (envName: env: [
-            {
-              name = "${envName}-rode.conf";
-              path = config 5.0 env;
-            }
-            {
-              name = "${envName}-default.conf";
-              path = config 1.0 env;
-            }
-          ]) envs
+          pkgs.lib.mapAttrsToList (
+            groupName: group:
+            pkgs.lib.concatLists (
+              pkgs.lib.mapAttrsToList (envName: env: [
+                {
+                  name = "${groupName}-${envName}-rode.conf";
+                  path = config 5.0 group env;
+                }
+                {
+                  name = "${groupName}-${envName}-default.conf";
+                  path = config 1.0 group env;
+                }
+              ]) envs
+            )
+          ) groups
         )
       );
 
@@ -142,8 +153,9 @@ rec {
           alsa_input.usb-C-Media_Electronics_Inc._USB_Advanced_Audio_Device-*) mic=rode ;;
           *) mic=default ;;
         esac
+        group=$(cat "$XDG_RUNTIME_DIR/voice-group" 2>/dev/null || echo solo)
         env=$(cat "$XDG_RUNTIME_DIR/voice-env" 2>/dev/null || echo normal)
-        exec ${pkgs.pipewire}/bin/pipewire -c "${configs}/$env-$mic.conf"
+        exec ${pkgs.pipewire}/bin/pipewire -c "${configs}/$group-$env-$mic.conf"
       '';
 
       # Wait for the capture port, then link the hardware mic to it.

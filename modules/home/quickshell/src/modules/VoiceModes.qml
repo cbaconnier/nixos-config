@@ -15,15 +15,18 @@ ColumnLayout {
     readonly property string sourceName: Pipewire.defaultAudioSource?.name ?? ""
     readonly property string mode: modes.find(m => sourceName === m.mode + "_source")?.mode ?? "default"
     property string env: "normal"
+    property string group: "solo"
 
     readonly property var currentMode: modes.find(m => m.mode === mode)
     readonly property var currentEnv: envs.find(e => e.env === env) ?? envs[0]
+    readonly property var currentGroup: groups.find(g => g.group === group) ?? groups[0]
 
     spacing: 6
 
     function refresh() {
         queryProc.running = true;
         envProc.running = true;
+        groupProc.running = true;
     }
 
     function switchTo(next: string) {
@@ -35,6 +38,12 @@ ColumnLayout {
         modeProc.command = ["voice-mode", root.mode, next];
         modeProc.running = true;
         root.env = next;
+    }
+
+    function switchGroup(next: string) {
+        modeProc.command = ["voice-mode", root.mode, next];
+        modeProc.running = true;
+        root.group = next;
     }
 
     function toggleListen() {
@@ -157,6 +166,19 @@ ColumnLayout {
         }
     ]
 
+    readonly property var groups: [
+        {
+            group: "solo",
+            icon: "cancel",
+            tip: "Seul"
+        },
+        {
+            group: "choir",
+            icon: "three-friends",
+            tip: "Chœur"
+        }
+    ]
+
     component ModeButton: BarButton {
         required property var modelData
 
@@ -198,7 +220,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.env === "normal" ? root.currentMode.tip : root.currentMode.tip + " · " + root.currentEnv.tip
+                    text: [root.currentMode.tip, root.env === "normal" ? "" : root.currentEnv.tip, root.group === "solo" ? "" : root.currentGroup.tip].filter(t => t).join(" · ")
                     color: Theme.fg
                     elide: Text.ElideRight
                     font.family: Theme.fontFamily
@@ -270,6 +292,31 @@ ColumnLayout {
                 }
             }
         }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: Theme.border
+        }
+
+        RowLayout {
+            spacing: 6
+
+            Repeater {
+                model: root.groups
+
+                BarButton {
+                    required property var modelData
+
+                    gameIcon: modelData.icon
+                    tooltip: modelData.tip
+                    tooltipHost: root.tooltipHost
+                    checked: root.group === modelData.group
+                    enabled: !modeProc.running
+                    onClicked: root.switchGroup(modelData.group)
+                }
+            }
+        }
     }
 
     Process {
@@ -290,6 +337,16 @@ ColumnLayout {
 
         stdout: StdioCollector {
             onStreamFinished: root.env = text.trim()
+        }
+    }
+
+    Process {
+        id: groupProc
+
+        command: ["sh", "-c", "cat \"$XDG_RUNTIME_DIR/voice-group\" 2>/dev/null || echo solo"]
+
+        stdout: StdioCollector {
+            onStreamFinished: root.group = text.trim()
         }
     }
 

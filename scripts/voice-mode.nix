@@ -19,8 +19,12 @@
 #
 #   voice-mode ogre cave       same, heard in an environment: normal, cave, well, church,
 #                              pit, door or far
+#   voice-mode plain choir     same, spoken by a group: solo or choir
+#   voice-mode plain church choir
 #
-# The environment is remembered: without one, a voice starts in the last one chosen.
+#   voice-mode status          the voice, environment, group and hardware mic in use
+#
+# Environment and group are remembered: a voice starts with the last ones chosen.
 # `default` is never in an environment; `plain` is the natural voice that can be.
 #
 # EasyEffects stays between the source and everything else; a mode only changes the
@@ -69,20 +73,43 @@ pkgs.writeShellScriptBin "voice-mode" ''
     for v in $voices; do [ "$v" = "$1" ] || systemctl --user stop "$v"; done
   }
 
-  # Environments, see modules/nixos/virtual-voices/environments.nix.
+  # Environments and groups, see modules/nixos/virtual-voices.
   envs="normal cave well church pit door far"
   envstate="$XDG_RUNTIME_DIR/voice-env"
   oldenv=$(cat "$envstate" 2>/dev/null || echo normal)
+  groups="solo choir"
+  groupstate="$XDG_RUNTIME_DIR/voice-group"
+  oldgroup=$(cat "$groupstate" 2>/dev/null || echo solo)
 
-  mode="''${1:-}"
-  env="''${2:-$oldenv}"
   usage() {
-    echo "usage: voice-mode {default|''${voices// /|}} [''${envs// /|}]" >&2
+    echo "usage: voice-mode {default|''${voices// /|}} [''${envs// /|}] [''${groups// /|}]" >&2
+    echo "       voice-mode status" >&2
     exit 1
   }
+  mode="''${1:-}"
+
+  if [ "$mode" = status ]; then
+    voice=default
+    for v in $voices; do
+      if systemctl --user is-active --quiet "$v"; then voice=$v; fi
+    done
+    # `default` has no environment or group, whatever is remembered.
+    [ "$voice" != default ] || { oldenv=none; oldgroup=none; }
+    echo "voice:$voice env:$oldenv group:$oldgroup mic:$(cat "$state" 2>/dev/null || echo unknown)"
+    exit 0
+  fi
+
   case " default $voices " in *" $mode "*) ;; *) usage ;; esac
-  case " $envs " in *" $env "*) ;; *) usage ;; esac
+  shift
+  env=$oldenv
+  group=$oldgroup
+  for arg in "$@"; do
+    case " $envs " in *" $arg "*) env=$arg; continue ;; esac
+    case " $groups " in *" $arg "*) group=$arg; continue ;; esac
+    usage
+  done
   echo "$env" > "$envstate"
+  echo "$group" > "$groupstate"
 
   # Also records the hardware mic, which the voice services read at startup.
   mic=$(hardware_mic)
@@ -94,8 +121,8 @@ pkgs.writeShellScriptBin "voice-mode" ''
       ;;
     *)
       stop_voices_except "$mode"
-      # A running voice only picks up a new environment when restarted.
-      if [ "$env" = "$oldenv" ]; then
+      # A running voice only picks up a new environment or group when restarted.
+      if [ "$env" = "$oldenv" ] && [ "$group" = "$oldgroup" ]; then
         systemctl --user start "$mode"
       else
         systemctl --user restart "$mode"
