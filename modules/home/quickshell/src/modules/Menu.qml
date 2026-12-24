@@ -93,8 +93,25 @@ Item {
                 Layout.fillWidth: true
                 spacing: 4
 
+                HueLights {
+                    id: hue
+
+                    panelHost: root
+                    tooltipHost: root.tooltipHost
+                }
+
                 Item {
                     Layout.fillWidth: true
+                }
+
+                BarButton {
+                    icon: "color-picker"
+                    tooltip: "Pipette à couleur"
+                    tooltipHost: root.tooltipHost
+                    onClicked: {
+                        root.open = false;
+                        pickerProc.startDetached();
+                    }
                 }
 
                 BarButton {
@@ -254,8 +271,8 @@ Item {
 
                                     BarButton {
                                         embedded: Zen.active
-                                        icon: "layout-sidebar-right-collapse"
-                                        tooltip: Zen.active ? "Quitter le mode zen" : "Mode zen"
+                                        gameIcon: "material/self-improvement"
+                                        tooltip: Zen.active ? "Quitter le mode zen" : "Mode zen : épurer la barre et couper les notifications"
                                         tooltipHost: root.tooltipHost
                                         onClicked: Zen.active = !Zen.active
                                     }
@@ -285,25 +302,20 @@ Item {
 
                             BarButton {
                                 checked: Zen.isBroadcast(root.screenName)
-                                icon: "broadcast"
-                                tooltip: checked ? "Réafficher le tray et les notifications sur cet écran" : "Partage d'écran : masquer le tray et les notifications sur cet écran"
+                                gameIcon: "material/present-to-all"
+                                tooltip: checked ? "Réafficher le tray et les notifications sur cet écran" : "Partage de cet écran : masquer notifications et tray"
                                 tooltipHost: root.tooltipHost
                                 onClicked: Zen.toggleBroadcast(root.screenName)
                             }
 
                             BarButton {
                                 checked: Notifications.dnd
-                                icon: Notifications.dnd ? "bell-off" : "bell"
+                                icon: "bell-off"
                                 tooltip: Notifications.dnd ? "Activer les notifications" : "Désactiver les notifications"
                                 tooltipHost: root.tooltipHost
                                 onClicked: Notifications.dnd = !Notifications.dnd
                             }
-
-                            KeepAwake {
-                                id: awake
-
-                                tooltipHost: root.tooltipHost
-                            }                        }
+                        }
                     }
 
                     Rectangle {
@@ -328,7 +340,7 @@ Item {
                             BarButton {
                                 readonly property bool dark: root.currentTheme !== "light"
 
-                                icon: dark ? "sun" : "moon"
+                                icon: "contrast"
                                 tooltip: dark ? "Passer au thème clair" : "Passer au thème sombre"
                                 tooltipHost: root.tooltipHost
                                 onClicked: {
@@ -338,21 +350,10 @@ Item {
                                 }
                             }
 
-                            HueLights {
-                                id: hue
+                            KeepAwake {
+                                id: awake
 
-                                panelHost: root
                                 tooltipHost: root.tooltipHost
-                            }
-
-                            BarButton {
-                                icon: "color-picker"
-                                tooltip: "Pipette à couleur"
-                                tooltipHost: root.tooltipHost
-                                onClicked: {
-                                    root.open = false;
-                                    pickerProc.startDetached();
-                                }
                             }
                         }
                     }
@@ -370,7 +371,7 @@ Item {
 
                             anchors.centerIn: parent
                             checked: YubiKey.unlocked
-                            icon: YubiKey.unlocked ? "lock-open-off" : "lock-key"
+                            icon: "key"
                             tooltip: YubiKey.unlocked ? "Verrouiller la YubiKey" : "Déverrouiller la YubiKey"
                             tooltipHost: root.tooltipHost
                             onClicked: {

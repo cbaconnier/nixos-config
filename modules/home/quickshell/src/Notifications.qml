@@ -37,7 +37,7 @@ Singleton {
                 root.history.remove(root.historyLimit, root.history.count - root.historyLimit);
             root.unreadCount++;
 
-            if (root.dnd)
+            if (root.dnd || Zen.active)
                 return;
 
             notif.tracked = true;

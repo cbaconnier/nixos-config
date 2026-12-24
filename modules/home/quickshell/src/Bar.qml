@@ -190,7 +190,7 @@ Scope {
 
                     BarButton {
                         visible: menu.keepAwake
-                        icon: "device-desktop-bolt"
+                        icon: "zzz-off"
                         tooltip: "Activer la mise en veille"
                         tooltipHost: tooltip
                         onClicked: menu.setKeepAwake(false)
@@ -249,6 +249,7 @@ Scope {
         Tooltip {
             id: tooltip
 
+            delay: menu.open ? 300 : 600
             z: 3
         }
 

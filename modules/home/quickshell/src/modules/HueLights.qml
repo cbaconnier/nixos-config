@@ -35,7 +35,7 @@ BarButton {
     readonly property var room: Hue.roomById(root.roomId) ?? (Hue.rooms[0] ?? null)
     readonly property bool anyOn: Hue.rooms.some(r => r.on)
 
-    icon: root.anyOn ? "bulb" : "bulb-off"
+    icon: "bulb"
     tooltip: "Lumières"
     checked: root.panelOpen
     onClicked: root.panelOpen = !root.panelOpen

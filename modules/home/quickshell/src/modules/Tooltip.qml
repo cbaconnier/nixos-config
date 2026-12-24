@@ -5,6 +5,7 @@ Item {
     id: root
 
     property Item target: null
+    property int delay: 600
     readonly property bool shown: target !== null
 
     visible: shown

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import ".."
 
-// White SVG from ../icons/game (see CREDITS.md there), tinted with `color`.
+// White SVG from ../icons/game, or ../icons/<dir>/ for "<dir>/name" (see CREDITS.md there), tinted with `color`.
 Item {
     id: root
 
@@ -17,7 +17,7 @@ Item {
         id: image
 
         anchors.fill: parent
-        source: root.icon ? Qt.resolvedUrl("../icons/game/" + root.icon + ".svg") : ""
+        source: root.icon ? Qt.resolvedUrl("../icons/" + (root.icon.includes("/") ? root.icon : "game/" + root.icon) + ".svg") : ""
         sourceSize: Qt.size(root.size * 2, root.size * 2)
         visible: false
     }

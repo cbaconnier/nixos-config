@@ -90,7 +90,7 @@ Rectangle {
     Timer {
         id: tipDelay
 
-        interval: 600
+        interval: button.tooltipHost?.delay ?? 600
         onTriggered: if (hover.hovered)
             button.tooltipHost.show(button, button.tooltip)
     }
