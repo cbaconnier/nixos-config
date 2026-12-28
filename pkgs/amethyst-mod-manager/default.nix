@@ -130,8 +130,6 @@ python3Packages.buildPythonApplication {
     "run_qt"
   ];
 
-  __structuredAttrs = true;
-
   passthru = {
     inherit amethyst-filegraph;
     updateScript = nix-update-script {
