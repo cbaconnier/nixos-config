@@ -40,3 +40,20 @@ To add a new host:
 
 1. Add the content of its `/etc/ssh/ssh_host_ed25519_key.pub` to `secrets/agenix-rules.nix`
 2. Re-encrypt every secret for it with `cd secrets && agenix -r -i <personal-key>`
+
+## Versions
+
+To see the installed NixOS version (`<release>.<nixpkgs date>.<commit>`):
+```sh
+nixos-version
+```
+
+To list system generations with their build date and NixOS version:
+```sh
+nixos-rebuild list-generations
+```
+
+To check the latest version of a package on nixos-unstable:
+```sh
+nix eval --raw github:NixOS/nixpkgs/nixos-unstable#<package>.version
+```
