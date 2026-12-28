@@ -46,6 +46,25 @@
             builtins.replaceStrings [ ''"electron": "^43.0.0"'' ] [ ''"electron": "^43.8.12"'' ]
               old.postPatch;
         });
+
+    # TODO(2026-12-28) Remove once nixpkgs fixes proton-vpn's pythonMetadataCheck (dist is proton_vpn_gtk_app)
+    proton-vpn = prev.proton-vpn.overrideAttrs { dontCheckPythonMetadata = true; };
+
+    # TODO(2026-12-28) Remove once nixpkgs ships footage >= 1.4.0 (1.3.2's ashpd 0.8 fails on rustc 1.100)
+    footage = prev.footage.overrideAttrs (old: rec {
+      version = "1.4.0";
+      src = final.fetchFromGitLab {
+        owner = "adhami3310";
+        repo = "Footage";
+        tag = "v${version}";
+        hash = "sha256-QQAKmNTfk4EVvk1oHmKf+cQRy+izWS46j6M33FU6z0c=";
+      };
+      cargoDeps = final.rustPlatform.fetchCargoVendor {
+        inherit (old) pname;
+        inherit version src;
+        hash = "sha256-sdKNxz7ZBQG03od7B6HqtikCHZ40/9HCrLK5D7P7d9c=";
+      };
+    });
   };
 
   # When applied, the unstable nixpkgs set (declared in the flake inputs) will
