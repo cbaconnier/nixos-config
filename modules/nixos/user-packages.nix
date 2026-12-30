@@ -61,6 +61,7 @@
       filen-desktop
       stremio-linux-shell
       obsidian
+      amsel-suite
 
       # Media
       vlc
@@ -73,6 +74,7 @@
       playerctl
       gnome-sound-recorder
       rawtherapee
+      kenku-fm
       pinta
       footage # video editor
       pitivi # video editor
@@ -115,6 +117,7 @@
       protonup-qt
       clonehero
       prismlauncher # minecraft launcher
+      amethyst-mod-manager
     ];
   };
 
